@@ -1,0 +1,710 @@
+---
+title: "**Pruebas psicométricas de modelo Big Five del archivo bfi**"
+author: "**Mario Vega**"
+date: "**22/03/2026**"
+output: pdf_document
+header-includes:
+  - \usepackage{float} #nos ayudará a configurar específicamente aspectos estructurales de los gráficos en chunks determinados
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  tidy = TRUE,
+  
+  # Formato del código y resultados
+  tidy.opts = list(width.cutoff = 60),
+  collapse = FALSE, # mantiene el código fuente y su salida de texto en bloques separados
+  results = "hold", # agrupa todas las salidas de texto dentro de un mismo bloque de código y las muestra juntas al final
+  fig.show = "hold", # lo mismo con los gráficos
+  comment = NA, # evitar los prefijos ## en las salidas
+
+  # Configuración general de gráficos
+  fig.align = "center", 
+  fig.pos = "!htbp", #Permite a LaTeX distribuir los gráficos buscando una ubicación adecuada.
+  fig.keep = "all"   #Conserva todos los gráficos generados en un chunk
+)
+```
+
+## Descripción y objetivos del laboratorio psicométrico
+
+Exploraremos algunos datos del paquete `psych`, concretamente, el archivo `bfi`, correspondiente a la evaluación de la personalidad, basado en el modelo de los Big Five.
+```{r message=FALSE, warning=FALSE}
+library(psych)
+#datos del Big Five Inventory: bfi
+?bfi 
+
+#Cargamos datos de interés
+datos <- bfi 
+manual <- bfi.dictionary
+```
+
+La descripción traducida del `bfi{psych}`dice así:
+
+*"Se incluyeron 25 ítems de autoinforme de personalidad, provenientes del International Personality Item Pool (ipip.ori.org), como parte del proyecto de evaluación de la personalidad basado en la web denominado Synthetic Aperture Personality Assessment (SAPA). Los datos de 2800 sujetos se presentan aquí a modo de conjunto de demostración para la construcción de escalas, el análisis factorial y el análisis mediante la Teoría de Respuesta al Ítem. Asimismo, se incluyen tres variables demográficas adicionales: sexo, nivel educativo y edad."*
+
+Tenemos un total de 2800 resultados del proyecto Evaluación de Personalidad por Apertura Sintética (SAPA), mediante encuestas en línea.
+
+El formato de los ítems utilizados se estructura de la siguiente manera:
+
+-**A1:** "Me siento indiferente ante los sentimientos de los demás"
+
+-**A2:** "Me preocupo por el bienestar de los demás"
+
+-**A3:** "Sé consolar a la gente"
+
+-**A4:** "Me gustan los niños"
+
+-**A5:** "Hago que la gente se sienta agusto"
+
+-**C1:** "Soy exigente en mi trabajo"
+
+-**C2:** "Insisto hasta que todo esté perfecto"
+
+-**C3:** "Actúo conforme a un plan"
+
+-**C4:** "Hago las cosas a medias"
+
+-**C5:** "Pierdo el tiempo"
+
+-**E1:** "No hablo mucho"
+
+-**E2:** "Tengo dificultad para acercarme a los demás"
+
+-**E3:** "Sé cautivar a la gente"
+
+-**E4:** "Hago amigos con facilidad"
+
+-**E5:** "Soy de tomar el mando"
+
+-**N1:** "Me enfado con facilidad"
+
+-**N2:** "Me irrito fácilmente"
+
+-**N3:** "Tengo cambios de humor frecuentemente"
+
+-**N4:** "Me siento triste a menudo"
+
+-**N5:** "Entro en pánico con facilidad"
+
+-**O1:** "Estoy lleno de ideas"
+
+-**O2:** "Evito material de lectura difícil"
+
+-**O3:** "Llevo la conversación a un nivel superior"
+
+-**O4:** "Paso tiempo reflexionando sobre las cosas"
+
+-**O5:** "No profundizo en ningún tema"
+
+\vspace{1em}
+
+Los ítems tienen una escala Likert de 6 puntos de respuesta: **1**=Muy inexacto **2**=Moderadamente inexacto **3**=Poco inexacto **4**=Poco exacto **5**=Moderadamente exacto **6**=Muy exacto
+
+Por tanto, podemos decir que la hipotética estructura utilizada para explorar la personalidad se basa en 5 factores:
+
+-**Factor A**, vinculado al constructo **Amabilidad** (Agreableness)
+
+-**Factor C**, vinculado a **Responsabilidad** (Conscientiousness)
+
+-**Factor E**, vinculado a **Sociabilidad** (Extraversion)
+
+-**Factor N**, vinculado a **Inestabilidad emocional** (Neuroticism)
+
+-**Factor O**, vinculado a **Apertura** (Openness)
+
+\vspace{1em}
+
+\underline{\textbf{Los objetivos para este proyecto}} se estructurarán de la siguiente forma:
+
+- **1 - Exploración de datos**
+
+- **2 - Análisis de covarianzas y correlaciones**
+
+- **3 - Modelización mediante regresión lineal**
+
+- **4 - Comparación de grupos mediante ANOVA**
+
+- **5 - Análisis factorial exploratorio y fiabilidad**
+
+- **6 - Análisis del Funcionamiento diferencial de ítems (DIF)**
+
+## Aclaraciones técnicas (antes de comenzar)
+
+Antes de comenzar, es necesario puntualizar algunos detalles a nivel metodológico:
+
+-\underline{\textbf{Qué correlación emplearemos:}} los ítems tienen 6 puntos de respuesta, como ya se ha indicado. Las respuestas Likert son variables ordinales: sabemos que una respuesta 5 representa mayor grado de acuerdo que una respuesta 4, pero no podemos garantizar que la distancia psicológica entre 4 y 5 sea exactamente la misma que entre 2 y 3.
+
+Por tanto, a la hora de efectuar el **análisis de correlación, aplicaremos la matriz de correlación Pearson** (aceptado para escalas Likert de 5 o más puntos). Sin embargo, en el momento del **Análisis Factorial Exploratorio, se aplicará la matriz de correlación Policórica**.
+
+La justificación es que no existe una frontera universal según la cual debamos usar Pearson con 5 o más categorías y policóricas con menos de 5, y también podremos observar cuánto cambian las relaciones entre ítems cuando se considera su naturaleza ordinal. Además influyen otras cuestiones también, como la naturaleza del constructo a medir, la distribución de respuestas, tamaño muestral, etc.
+
+-\underline{\textbf{¿Reescalaremos los ítems para la Regresión Lineal o ANOVA?:}} atendiendo de nuevo a la codificación de los ítems (6 puntos de respuesta), las técnicas planteadas se aplicarán sobre las **puntuaciones originales, sin necesidad de reescalar los ítems** (por ejemplo, puntuaciones T). No obstante, si quisiéramos abordar el problema desde una perspectiva estadística más estricta, podríamos utilizar una Regresión Logística ordinal.
+
+-\underline{\textbf{Invertir puntuaciones de ítems:}} al observar los ítems empleados en el estudio, vemos que algunos de ellos se han formulado en el sentido inverso del constructo que pretenden medir (por ejemplo A1 ("Me siento indiferente ante los sentimientos de los demás") en relación a la amabilidad). Los ítems identificados en este sentido han sido los siguientes:
+
+-A1 para Amabilidad
+
+-C4 y C5 para Responsablidad
+
+-E1 y E2 para Sociabilidad
+
+-O2 y O5 para Apertura
+
+Es necesario **invertir** la dirección de **puntuaciones de dichos ítems**, para lograr la coherencia semántica relacionada con el constructo a medir. No obstante, **lo haremos en** el momento metodológico adecuado, concretamente **el Análisis Factorial**, ya que las cargas factoriales y los coeficientes de fiabilidad serán más fáciles de interpretar: no conviene hacerlo desde el comienzo del trabajo, ya que en el análisis exploratorio nos interesa observar cómo han respondido realmente los participantes (no una transformación de sus respuestas), e incluso lo mismo en la parte de correlaciones, aunque aquí podría ser interesante comparar ambas matrices (para observar cómo afecta la orientación de los ítems a las relaciones entre variables), si bien esto último lo dejaremos para otra ocasión.
+
+## 1- Exploración inicial de los datos
+
+Antes de profundizar en la parte psicométrica, vamos a realizar algunas observaciones inciales sobre el conjunto de los datos
+
+### 1.1 - Limpieza y depuración
+
+Comprobaremos si existen valores ausentes en alguna columna
+```{r}
+# ¿EXISTEN NAs?
+na1 <- data.frame(
+  variable = names(datos),
+  n_na     = colSums(is.na(datos)),               # nº de NA por columna
+  pct_na   = round(colMeans(is.na(datos))*100, 2) # % de NA sobre el total de filas
+)
+na1
+```
+Vemos que existen valores faltantes en casi todas las variables, con especial incidencia en el nivel educativo. De hecho, el total de filas con algún NA representan más de un 25% de las observaciones. 
+
+Se conservarán los valores NA en el conjunto original de datos y se utilizarán procedimientos de exclusión por pares o por casos completos, según los requisitos de cada análisis, evitando eliminar observaciones innecesariamente
+
+### 1.2 - Tipología de las variables
+
+Si bien en la descripción del proyecto se explican todas las variables del proyecto `bfi{psych}`, vamos a comprobar la tipología de dato establecido para las variables sexo, educación y edad, de cara a posibles modificaciones.
+```{r}
+demografs <- datos[26:28]
+
+for (col in names(demografs)) {
+  cat("\n---", col, "---\n")
+  cat("Clase: ", paste(class(datos[[col]]), collapse = ", "), "\n")
+  cat("Head : ", paste(head(datos[[col]]), collapse = ", "), "\n")
+}
+```
+Observamos que las variables género (gender) y educación (education) se codificaron numéricamente. Revisando de nuevo la documentación del proyecto, vemos esta codificación:
+
+`gender`: Males=1, Females=2
+
+`education`: 1=HS, 2=finished HS, 3=come college, 4=college graduate, 5=graduate degree
+
+En este sentido, vamos a adaptar sus resultados a formato de factor:
+```{r}
+datos$gender <- factor(
+  datos$gender,
+  levels = c(1, 2),
+  labels = c("Hombre", "Mujer")
+)
+
+datos$education <- factor(
+  datos$education,
+  levels = 1:5,
+  labels = c(
+    "Secundaria incompleta",
+    "Secundaria completa",
+    "Universidad incompleta",
+    "Grado universitario",
+    "Postgrado"
+  )
+)
+```
+En los resultados de educación, nótese la adaptación literaria en algunos puntos, distinguiendo entre haber cursado algunas titulaciones sin terminar y otras terminadas.
+
+### 1.3 - Análisis exploratorios de datos
+
+#### 1.3.1 - Sexo
+
+Comenzamos curioseando la cantidad muestral en función del sexo.
+```{r}
+table(datos$gender)
+round(prop.table(table(datos$gender)), 2)
+```
+Vemos que casi un 70% de la muestra participante la conforman mujeres
+
+#### 1.3.2 - Nivel educativo
+
+Hacemos lo mismo con los participantes que tienen registros del nivel de educación.
+```{r nivel_educativo, fig.pos='H', fig.align='center', fig.show='hold', fig.pos='H', out.height='0.3\\textheight', out.width='1.5\\linewidth'}
+freq <- table(datos$education)
+prop <- round(prop.table(freq), 2)
+
+freq
+prop
+pie(freq, main="Nivel educativo", col=rainbow(length(freq)))
+```
+De las personas que respondieron a su nivel de estudios, casi un 50% de los participantes han llegado a cursar estudios universitarios frente a un 15% de graduados. Hay casi un 10% de personas que no completaron la educación secundaria frente a un 11% que sí. Un 16% restante pertenecen a un nivel educativo superior (máster o doctorado).
+
+#### 1.3.3 - Distribución de respuestas
+
+Observaremos de forma exploratoria cómo se han repartido las respuestas en algunos de los ítems del cuestionario, por ejemplo A1 ("Me siento indiferente ante los sentimientos de los demás"), E3 ("Sé cautivar a la gente") y N5 ("Entro en pánico con facilidad").
+```{r histogramas, fig.show='hold', fig.ncol=2, out.width='0.48\\linewidth', fig.height=3.5, fig.align='center'}
+items_ej <- datos[, c("A1", "E3", "N5")]
+
+for (i in names(items_ej)) {
+  hist(
+    items_ej[[i]],
+    breaks = seq(0.5, 6.5, by = 1), # aseguramos que cada barra quede centrada en un valor Likert
+    main = i,
+    xlab = i
+  )
+}
+```
+
+## 2 - Explorar covarianzas y correlacs.
+
+Comenzaremos sondeando, por ejemplo, la estructura del **primer factor (Amabilidad)**, tanto en relación a la covarianza entre sus ítems como de su correlación. Calcularemos los ítems que comparten valores válidos, y excluyendo los NA (`use="pairwise.complete.obs"`).
+```{r}
+A <- datos[, 1:5]
+
+cov_A <- cov(A, use="pairwise.complete.obs")
+cor_A <- cor(A, use="pairwise.complete.obs")
+
+cat("Las covarianzas son:", "\n")
+print(round(cov_A, 2))
+
+cat("Las correlaciones son:", "\n")
+print(round(cor_A, 2))
+```
+
+Vamos a observar gráficamente la correlación con más detalle, concretamente, mediante mapas de calor
+```{r message=FALSE, warning=FALSE, fig.show='hold', fig.pos='H', out.height='0.3\\textheight', out.width='0.9\\linewidth'}
+library(corrplot)
+
+corrplot(cor_A, method="color", type="full")
+```
+Podemos ver que las correlaciones más altas están entre el ítem A3 ("Sé consolar a la gente") y el A5 ("Hago que la gente se sienta agusto"), y entre el A3 y el A2 ("Me preocupo por el bienestar de los demás")
+
+Vamos a ejecutar ahora mismo tanto las **correlaciones de todos los ítems**, con el objetivo de identificar los ítems que muestran los valores mínimo y máximo (excluyendo obviamente ítems repetidos).
+```{r}
+items <- datos[, 1:25]
+
+items_cor <- cor(items, use="pairwise.complete.obs")
+
+#---- CORRELACIÓN
+diag(items_cor) <- NA # eliminamos la diagonal principal
+# posicion máximo
+idx_cor_max <- which(items_cor == max(items_cor, na.rm = TRUE), arr.ind = TRUE)[1, ]
+#nombres de las vs
+v1_cor_max <- rownames(items_cor)[idx_cor_max[1]]
+v2_cor_max <- colnames(items_cor)[idx_cor_max[2]]
+
+# posición del mínimo
+idx_cor_min <- which(items_cor == min(items_cor, na.rm = TRUE), arr.ind = TRUE)[1, ]
+#nombres vs
+v1_cor_min <- rownames(items_cor)[idx_cor_min[1]]
+v2_cor_min <- colnames(items_cor)[idx_cor_min[2]]
+
+cat("La correlación máxima es", max(items_cor, na.rm = TRUE),
+    "entre los items", v1_cor_max, "y", v2_cor_max, "\n",
+    "y la correlación mínima es", min(items_cor, na.rm = TRUE),
+    "entre los items", v1_cor_min, "y", v2_cor_min)
+
+```
+- Los ítems que más relación positiva proponen son N2 ("Me irrito fácilmente") y N1 ("Me enfado con facilidad"), relacionados con el Neuroticismo.
+
+- Los items que más relación negativa muestran son del constructo Sociabilidad, siendo E4 ("Hago amigos con facilidad") con E2 ("Tengo dificultad para acercarme a los demás").
+
+Esta exploración denota coherencia lógica y semántica, basándonos en la estructura escalar utilizada en el proyecto. 
+
+## 3 - Regresión lineal
+
+Vistos los ítems más destacados de la matriz anterior, vamos a explorar más detenidamente su relación mediante regresiones. Adicionalmente, formularemos un tercer modelo para su evaluación.
+
+### 3.1 - Regresión entre N2 y N1
+
+El objetivo es analizar, cuantitativa y visualmente, si el ítem irritarse con facilidad (N2) predice el efecto de enfadarse con facilidad (N1).
+```{r message=FALSE, warning=FALSE, fig.pos='H', fig.align='center'}
+N2_N1 <- lm(N1~N2, datos)
+summary(N2_N1)
+
+library(car)
+scatterplot(
+  N1~N2,
+  data=datos,
+  smooth=TRUE
+  )
+```
+Vemos que el modelo planteado entre los ítems N2 y N1 tiene un comportamiento significativamente superior al que se esperaría por azar [ F(1, 2755) = 2753, p < .001]. El ítem "Me irrito fácilmente" (N2) explica un 50% de la variabilidad del ítem "Me enfado con facilidad" (N1), lo cual no es un valor muy elevado, pero interesante [R² = .499].
+
+Si observamos la gráfica, podemos ver una tendencia ascendente (a mayor puntuación en N2, mayores puntuaciones en N1), acompañado del sombreado ofrecido por `smooth`, que se relaciona con el intervalo de confianza acompañando la línea de tendencia.
+
+Vamos a complementar estos resultados con una **comprobación de los supuestos del modelo**:
+
+- **Normalidad** mediante el **test Shapiro-Wilk**.
+
+**Detalle técnico:** el test Shapiro-Wilk es apropiado para muestras pequeñas (<= 50 sujetos), mostrando enorme sensibilidad a las desviaciones en muestras grandes, por lo que, atendiendo al tamaño de la muestra de esta prueba, será complementada con una exploración visual mediante un gráfico de cuantiles.
+```{r, fig.keep = "last", fig.pos='H', fig.align='center'}
+shapiro.test(residuals(N2_N1))
+
+qqnorm(residuals(N2_N1), main="Gráfico Q-Q modelo N2~N1")
+qqline(residuals(N2_N1), col="red", lwd=2)
+
+# Podemos ver que el p.valor de la prueba Shapiro-Wilk rechazaría la normalidad,
+#   si bien el estadístico W es casi del 100% hacia ésta
+# Por otro lado, la prueba del gráfico de cuantiles reflejaría una aproximación a la normalidad
+```
+Aunque la prueba de Shapiro-Wilk detecta desviaciones estadísticamente significativas respecto a la normalidad, el gráfico Q-Q muestra una aproximación visual razonable de los errores a la distribución normal. Por tanto, las desviaciones observadas no parecen especialmente acusadas.
+
+- **Linealidad** mediante la función `residualPlot()` del paquete `caret`
+```{r}
+residualPlot(N2_N1)
+
+#vemos que la línea de los valores obtenidos es prácticamente simétrica a la de los valores esperados,
+# confirmando linealidad 
+```
+- **Homocedasticidad** mediante la **prueba Breusch-Pagan** con `ncvTest()`
+```{r}
+ncvTest(N2_N1)
+
+# el resultado indica que no podemos aceptar Homocedasticidad
+```
+Viendo que, según el p.valor obtenido, se rechaza la Homocedasticidad, vamos a aplicar la Matriz de covarianza corregida (procedimiento que permite obtener errores estándar, estadísticos de contraste e intervalos de confianza más robustos frente a esa heterocedasticidad).
+```{r, message=FALSE, warning=FALSE}
+library(lmtest)
+coeftest(N2_N1, vcov=hccm)
+```
+Vemos ahora que los valores obtenidos de los coeficientes son muy similares a los originalmente obtenidos en la prueba de regresión. La aplicación de una matriz de covarianzas robusta permite corregir la estimación de los errores estándar y obtener inferencias más fiables ante la presencia de heterocedasticidad, aunque el supuesto de homocedasticidad continúa incumpliéndose.
+
+- **Independencia**: Dado que se trabaja con un conjunto de datos de carácter transversal, en el que cada observación corresponde a un participante, se considera razonable asumir la independencia de los errores entre observaciones. **No se aplica la prueba Durbin-Watson**, puesto que no existe una estructura temporal o secuencial en los datos que justifique su utilización. La valoración de este supuesto se fundamenta, por tanto, en las características del diseño del estudio y la consideración de los participantes como unidades de observación independientes.
+
+
+\underline{\textbf{Conclusiones N2-N1:}} el modelo formulado entre los ítems N2 y N1 tiene significancia estadística, mostrando que un incremento en la puntuación N2 "Me irrito fácilmente" se asocia con un incremento en la puntuación N1 "Me enfado con facilidad", explicando el ítem N2 un 50% de la variabilidad encontrada en el ítem N1.
+
+En relación a los supuestos del modelo, tras algunas verificaciones, podríamos confirmar que se cumplen claramente los supuestos de Linealidad e Independencia, rechazándose los de Homocedasticidad y Normalidad (aunque este último puede aproximarse a la distribución normal).
+
+### 3.2 - Regresión entre E4 - E2
+
+Continuamos ahora con E4 ("Hago amigos con facilidad") para predecir E2 ("Tengo dificultad para acercarme a los demás"), lo cual sugeriría una relación negativa, por lo que vamos a comprobarlo.
+```{r, message=FALSE, warning=FALSE, fig.pos='H', fig.align='center'}
+E4_E2 <- lm(datos$E2~datos$E4)
+summary(E4_E2)
+
+library(car)
+scatterplot(
+  E2~E4,
+  data=datos,
+  smooth=TRUE
+  )
+```
+Podemos ver que el modelo planteado entre los ítems E4 y E2 también muestra significancia [F(1, 2773) = 996.3, p < .001], si bien la variabilidad del ítem E2 ("Tengo dificultad para acercarme a los demás") explicada por E4 ("Hago amigos con facilidad) es más baja [R² = .264] que la obtenida en el primer modelo.
+
+Pese a este valor reducido del coeficiente de determinación, los datos numéricos y gráficos del modelo nos permiten afirmar que el incremento en la puntuación de hacer amistades facilmente (E4) se asocia con una reducción en la probabilidad de mostrar dificultad en acercarse a los demás (E2). Por ello el presente modelo denota una relación negativa entre las variables utilizadas.
+
+### 3.3 - Regresión múltiple
+
+Vamos a plantear la posibilidad de que el criterio representado por N4 ("Estoy triste a menudo") esté vinculado a hacer que la gente se sienta agusto (A5), irritarse fácilmente (N2) y la interacción entre hacer las cosas a medias (C4) y perder el tiempo (C5).
+
+**Detalle de la interacción:** la interacción C4-C5 impondrá una restricción, puesto que sólo incluiremos el efecto de C4 y C5 conjunto (`C4:C5`), sin incluir su efecto por separado (`C4*C5`). Con ello ignoraremos el principio de jerarquía, al no incorporar en los resultados los efectos principales de las variables que interactúan, y sólo los de su interacción.
+
+Atendiendo a la mayor complejidad de este modelo, no se va a efectuar su representación gráfica sobre un plano bidimensional, ya que sus diferentes dimensiones provocarían mucha saturación, dificultando la interpretación visual.
+```{r}
+N4_mult <- lm(N4 ~ A5 + N2 + C4:C5, datos)
+summary(N4_mult)
+```
+El modelo formulado es aceptable estadísticamente [F(3, 2689) = 269, p < .001], aunque su coeficiente de determinación es tirando a bajo [R² = .231], explicando el conjunto de las variables predictoras alrededor de un 23% de la varianza encontrada en estar triste a menudo.
+
+Podemos ver también cómo el predictor irritarse con facilidad (N2) ejerce el mayor peso en el efecto del criterio tristeza, siendo la interacción entre hacer las cosas a medias (C4) y perder el tiempo (C5) el que menor influencia ejerce. A su vez, se puede observar que el ítem A5 ("Hago que la gente se sienta agusto") mantiene una relación negativa con el efecto de tristeza.
+
+## 4 - ANOVA para comparación de grupos
+
+El objetivo es estudiar si existen diferencias en los resultados para la variable N4 ("Me siento triste a menudo") entre los diferentes grupos de nivel educativo.
+
+Antes de ello, realizaremos un par de observaciones:
+
+- observar la media y desviación típica obtenidas en N4 entre los diferentes grupos educativos
+
+- graficar los niveles (promedio) de N4 observados en cada grupo
+```{r, fig.keep = "last", message=FALSE, warning=FALSE}
+medias <- aggregate(N4~education, datos, mean)
+cat("Medias en el ítem N4 halladas en los grupos educativos:", "\n")
+print(medias)
+cat("\n")
+desvs <- aggregate(N4~education, datos, sd)
+cat("Desviaciones típicas en el ítem N4 halladas en los grupos educativos:", "\n")
+print(desvs)
+
+library(gplots)
+# Ampliar el margen inferior para alojar etiquetas diagonales
+par(mar = c(8, 4, 2, 2))
+
+plotmeans(N4 ~ education,
+          data = datos,
+          xlab = "Nivel de educación",
+          ylab = "Niveles tristeza",
+          n.label = FALSE,
+          xaxt = "n"
+)
+
+# Recuperar las marcas del eje X, sin etiquetas
+axis(1,
+     at = 1:length(levels(datos$education)),
+     labels = FALSE
+)
+
+# Añadir etiquetas diagonales
+text(x = 1:length(levels(datos$education)),
+     y = par("usr")[3] - 0.05,
+     labels = levels(datos$education),
+     srt = 45,
+     adj = 1,
+     xpd = TRUE,
+     cex = 0.85
+)
+
+# Restaurar los márgenes originales
+par(mar = c(5, 4, 4, 2))
+```
+De primeras, vemos que la población que ha cursado algún grado universitario sin acabar muestra un nivel promedio de tristeza frecuente (3 puntos sobre 6) algo inferior al resto de grupos, más ubicados entre los 3.2 y 3.3 puntos. Los valores de dispersión (desviación típica) intergrupales se enmarcan entre los 1.45 y los 1.68 puntos.
+
+Además, si observamos el gráfico, podemos ver como los intervalo de confianza para los grupos secundaria completa e incompleta son los más anchos, relacionado también con la menor representatividad de ambos grupos en número de sujetos.
+
+Como ya vimos con anterioridad, existe **diferente cantidad de miembros entre los grupos educativos**, destacando las personas que han cursado (pero no terminado) estudios universitarios en casi un 50%. ¿Afectaría esto a la calidad del ANOVA? En principio no, se puede aplicar con normalidad, si bien conviene tnere en cuenta que un diseño desequilibrado hace al ANOVA más sensible al incumplimiento de la homogeneidad de varianzas (ejemplo: si el grupo que representa el 48 % tiene una varianza muy diferente de la del grupo del 9 %, los resultados del ANOVA convencional pueden verse afectados), por lo que **conviene comprobar el supuesto de Homocedasticidad mediante la prueba de Levene** (compara varianzas entre grupos o categorías (habitual en ANOVA o pruebas T)).
+```{r}
+car::leveneTest(N4 ~ as.factor(education), data = datos)
+```
+Encontramos evidencias de heterogeneidad de varianza . En este caso, optaremos mejor por aplicar un **ANOVA de Welch** (`oneway.test()`), si bien ejecutaremos también el **ANOVA convencional** para comparar ambos
+```{r}
+# ANOVA de Welch
+cat("Los resultados del ANOVA de Welch son:", "\n")
+oneway.test(N4 ~ education, datos, var.equal = FALSE)
+
+cat("\n")
+
+# ANOVA
+cat("Los resultados del ANOVA son:", "\n")
+aov(N4 ~ education, datos)
+summary(aov(N4 ~ education, datos)) #ejecutamos summary() para obtener el valor de F y el valor p
+```
+Si nos fijamos en el ANOVA normal, podemos ver que la varianza inter-grupos se corresponde con el efecto que el nivel educativo tiene sobre N4 (`education`), y la varianza intra-grupos se corresponde con la variabilidad sin explicar (`Residuals`). La suma de cuadrados entre-grupos es 42.9 y la suma de cuadrados intra-grupos es 6166.9.
+
+**Ambos análisis ANOVA confirman la existencia de diferencias significativas en los niveles de tristeza (N4) en función del nivel educativo, aunque mucha de la varianza obtenida no puede explicarse a partir de dicha variable.** De hecho, solo un 0,69 % de la variabilidad observada en N4 está asociada a las diferencias entre niveles educativos, mientras que el 99,31 % restante corresponde a variabilidad dentro de los grupos: esto ha sido extraido mediante eta cuadrado:
+$$
+\eta^2 = \frac{SC_{\text{educación}}}{SC_{\text{total}}} = \frac{42.979}{42.979+6166.996}
+\approx 0.0069
+$$
+
+Pese a esto último, vamos a realizar la **comparación entre grupos**, para identificar con más precisión qué grupos son realmente diferentes de otros en los resultados. Debido a la heterocedasticidad obtenida y los tamaños de muestras desiguales, aplicaremos el análisis mediante la **prueba de Games-Howell** (paquete `rstatix`)
+```{r}
+# Comparaciones múltiples Games-Howell
+rstatix::games_howell_test(datos, N4 ~ education)
+```
+Vemos que los únicos grupos que muestran diferencias estadísticamente significativas en el nivel de tristeza a partir del nivel educativo son los grupos Universidad incompleta VS Post-grado, por lo que encontramos evidencia suficiente para afirmar que sus medias sean diferentes.
+
+**Conclusiones ANOVA:** El ANOVA de Welch identificó diferencias estadísticamente significativas en los niveles de tristeza en función del nivel educativo [F(4, 775.62) = 4,46, p = 0.001]. Las comparaciones post hoc mediante Games-Howell identificaron diferencias significativas únicamente entre las personas con estudios de universidad sin acabar y aquellas con estudios de post-grado (diferencia de medias = 0.28; IC 95 % [0.047; 0.507]; p ajustado = 0.009). El grupo con estudios de post-grado presentó puntuaciones medias superiores en tristeza (M = 3,31; DT = 1,46) respecto al grupo con estudios universitarios incompletos (M = 3,03; DT = 1,55).
+
+## 5 - Análisis Factorial Exploratorio 
+
+Ahora vamos a plantear un **Análisis Factorial Exploratorio (AFE)**, con ánimo de poner a prueba la estructura factorial planteada en el proyecto. **Además, revisaremos** los respectivos coeficientes tanto de **fiabilidad** como de **validez**.
+
+### 5.1 - Invertir ítems
+
+(Recordar apartado inicial **Aclaraciones técnicas**) Antes de comenzar, es necesario invertir las puntuaciones de los ítems que han sido formulados de forma inversa a la del constructo que pretenden medir, siendo en este caso A1, C4, C5, E1, E2, O2 y O5 los ítems implicados.
+
+Aplicaremos esta recodificación sobre una copia de los datos originales
+```{r}
+# Copia de los datos originales
+datos_inv <- datos
+
+# Ítems que deben invertirse
+items_invertidos <- c(
+  "A1",
+  "C4", "C5",
+  "E1", "E2",
+  "O2", "O5"
+)
+
+# Inversión de puntuaciones
+datos_inv[items_invertidos] <- 
+  lapply(datos_inv[items_invertidos], function(x) 7 - x)
+
+items_afe <- datos_inv[, 1:25] # preparamos el conjuntos de items para el AFE posterior
+```
+
+### 5.2 - Fiabilidad del modelo
+
+Antes del AFE, exploraremos la fiabilidad del test utilizado: capacidad del modelo de realizar medidas libres de error (o más bien, el menor error posible).
+
+Atendiendo al presente modelo y su estructura factorial formulada, el **método de fiabilidad más apropiado es el de consistencia interna** (grado en que los ítems de una prueba/instrumento están relacionados entre sí), y teniendo en cuenta la presencia de 5 constructos, debemos calcular la consistencia de cada subescala por separado (no el test global). Dentro de este método, están los **coeficientes alfa Cronbach y omega McDonald**.
+Usaremos alfa de Cronbach (basado en los supuestos Unidimensionalidad, Tau-equivalencia, e Independencia de los errores). En caso de malos resultados o incumplimiento de supuestos optaríamos por omega de McDonald.
+
+Adicionalmente (recordando de nuevo el apartado inicial **Aclaraciones técnicas**), todos los cálculos en torno a los ítems de cara al AFE se basarán en la **matriz de Correlaciones Policóricas**.
+```{r}
+# alpha para factor A (Agreableness)
+A <- polychoric(datos_inv[, 1:5])
+alpha_A <- psych::alpha(A$rho)$total$raw_alpha
+cat("Coeficiente de fiabilidad asociado al factor Amabilidad:", alpha_A)
+
+
+# factor C (Conscientioussness)
+C <- polychoric(datos_inv[, 6:10])
+alpha_C <- psych::alpha(C$rho)$total$raw_alpha
+cat("\n", "Coeficiente de fiabilidad asociado al factor Responsabilidad:", alpha_C)
+
+
+# factor E (Extraversion)
+E <- polychoric(datos_inv[, 11:15])
+alpha_E <- psych::alpha(E$rho)$total$raw_alpha
+cat("\n", "Coeficiente de fiabilidad asociado al factor Sociabilidad:", alpha_E)
+
+
+# factor N (Neuroticism)
+N <- polychoric(datos_inv[, 16:20])
+alpha_N <- psych::alpha(N$rho)$total$raw_alpha
+cat("\n", "Coeficiente de fiabilidad asociado al factor Inestabilidad Emocional:", alpha_N)
+
+
+# factor O (Openess)
+O <- polychoric(datos_inv[, 21:25])
+alpha_O <- psych::alpha(O$rho)$total$raw_alpha
+cat("\n", "Coeficiente de fiabilidad asociado al factor Apertura:", alpha_O)
+```
+Vemos que el coeficiente alpha de Cronbach más alto constituye el N, vinculado a la inestabilidad emocional (0.84), y el más bajo el O, vinculado a la apertura (0.67). El resto muestran valores entre 0.75 y 0.79. En este sentido, podemos decir que **las puntuaciones del test son fiables** para los objetivos de este humilde proyecto.
+
+Sin embargo, en un contexto de investigación se suelen considerar referencias orientativas puntuaciones por encima de 0.80 (aceptable el factor N) y en un contexto aplicado (clínica, RRHH, etc) por encima de 0.90 (ningún factor aceptable), además de otras cuestiones (finalidad de la medición, longitud del test, etc).
+
+### 5.3 - Examinando la estructura factorial (AFE) y validez
+
+Como hemos visto, el proyecto original se sustenta en una estructura factorial de 5 factores para explicar el Modelo Big Five planteado. La idea es poner a prueba si el AFE respalda dicha estructura, por lo que no plantearemos hipótesis previas sobre el número de factores implicados en el modelo, dejando que el algoritmo revele si esta supuesta estructura de 5 factores se justifica en los resultados y es sugerida por el AFE.
+
+#### 5.3.1 - Preparación del AFE (adecuación de los datos)
+
+Antes de nada, preparamos la matriz policórica de todos los ítems
+```{r}
+# matriz correlacs. policóricas
+datos_poli <- polychoric(items_afe)
+matriz_rho <- datos_poli$rho
+```
+
+Efectuaremos tanto el **test de esfericidad de Barlett** como la **prueba KMO (Kaiser-Meyer-Olkin** para respaldar la idoneidad del AFE:
+
+**- Test de Barlett** (evalúa la hipótesis nula de que los ítems no están relacionados entre ellos)
+```{r message=FALSE, warning=FALSE}
+cortest.bartlett(matriz_rho, n = nrow(items_afe))
+```
+El valor p admite la aplicación de un AFE [p < .0001].
+
+**- Prueba KMO** (mide el grado de relación conjunta entre las variables y hasta qué punto las puntuaciones en un ítem son predecibles a partir de las puntuaciones de los demás)
+```{r}
+KMO(matriz_rho)
+```
+Obtenemos un valor 0.85 (valores KMO > .75 son apropiados), por lo que la prueba admite la aplicación de un AFE.
+
+Por tanto, **las pruebas efectuadas aceptan la idoneidad del uso de un Análisis Factorial Exploratorio**
+
+#### 5.3.2 - Ejecución del AFE
+
+Dado que tenemos respaldo técnico, preparamos el AFE para su ejecución.
+Atendiendo a las carácterísticas del modelo, la tipología de los ítems y el tamaño muestral, se plantean los siguientes parámetros del AFE:
+
+-\underline{Criterio de extracción de los factores:} **5 factores** (la referencia original del proyecto)
+
+-\underline{Método de estimación:} **Mínimos Cuadrados Ponderados (WLS)** (muy adecuado para AFE con ítems Likert)
+
+-\underline{Método de rotación de la matriz:} **Oblicua (Oblimin)** (asumimos que los factores pueden estar relacionados)
+
+**ACLARACIÓN sobre el Criterio de extracción factorial** Como se aprecia, se han indicado los 5 factores sugeridos por el proyecto para observar qué resultados arroja el AFE. Sin embargo, posteriormente aplicaremos también un **Análisis Paralelo** con **gráfico de sedimentación**, con el objetivo de ver el total de factores sugeridos por ese segundo criterio.
+
+\underline{\textbf{AFE con Criterio extracción factorial de 5 factores}}
+
+Ejecutamos por tanto el AFE sugerido, con el criterio de 5 factores.
+```{r message=FALSE, warning=FALSE}
+library(lavaan)
+
+# AFE
+efa_bfi <- fa(r= matriz_rho, nfactors=5, fm="wls", rotate="oblimin")
+print(efa_bfi$loadings, cutoff=0.30)
+efa_bfi$Vaccounted # para obtener la métrica Proportion Explained
+RMSR <- efa_bfi$rms # para obtener el RMSR
+cat("\n", "El RMSR obtenido es:", RMSR)
+```
+Podemos observar como en la matriz se observan algunas cargas cruzadas para ciertos ítems, como el ítem O4 de Apertura, asignado al factor 4, que también representa un porcentaje de la varianza en el factor 1 (asignado a los ítems de Extroversión) en forma de carga factorial negativa, por lo que el modelo refleja que algunos ítems presentan relación con más de un factor.
+
+Vemos también que el factor que más porcentaje de varianza común explica es el factor 2 (asociado a los ítems de Neuroticismo), con un 24% de la proporción de varianza explicada por todos los factores (`Cumulative Proportion`). Los 5 factores sugeridos explicarían un 47% de la varianza de los ítems (`Cumulative Var`).
+
+La raíz media cuadrática residual es 0.03 [RMSR = 0.03], por lo que los residuales no comprometen el ajuste del modelo (RMSR < 0.06).
+
+\underline{\textbf{Criterio de extracción factorial: Análisis Paralelo}}
+
+Ahora, vamos a extraer los factores mediante un **Análisis Paralelo** (basado en factores) con **gráfico de sedimentación**, lo que nos permitirá comprobar (y complementar) si los datos respaldan empíricamente la extracción teórica de los 5 factores originales.
+```{r}
+fa.parallel(matriz_rho,
+            fa = "fa", # basado en factores
+            fm = "wls",
+            main = "Análisis Paralelo scree plot")
+```
+El eje Y representa los valores eigen, que son los valores propios de cada factor. Vemos que el estudio sugiere un total de 5 factores.
+
+**Conclusiones AFE.** El Análisis Factorial Exploratorio sobre la **estructura original de 5 factores revela un modelo ajustado y con cargas factoriales cruzadas**, reflejando que algunos ítems presentan relación con más de un factor, explicando estos factores un 44% de la varianza. Complementariamente, a través de un **Análisis Paralelo se ha identificado** la sugerencia de un **modelo de 5 factores**, respaldando la hipótesis de estructura factorial presentada en los datos originales de la escala. **Por tanto, ambas técnicas sugieren evidencia favorable sobre la estructura factorial.**
+
+## 6 - Funcionamiento Diferencial del Ítem (DIF)
+
+Vamos a plantear un estudio de invarianza de la medida mediante **DIF en el ítem N3** del factor relacionado con el neuroticismo ("Tengo cambios de humor frecuentemente") **a partir del sexo**.
+
+En este sentido, la idea es comprobar si los hombres y las mujeres presentan una probabilidad distinta de responder ese ítem: de adoptar una respuesta determinada. En tal caso, este hecho (presencia de DIF) aludiría a un sesgo entre grupos a la hora de procesar ese ítem ("el significado del ítem N3 es diferente para hombres y mujeres"), y no a diferencias reales entre los grupos en el nivel de la variable, lo cual incurriría en una no-invarianza de la medida del ítem N3. 
+
+En el DIF elegido, sus parámetros serán:
+
+-\underline{Método de detección:} **Regresión Logística Ordinal**
+
+-\underline{Criterio de detección:} **Chi-cuadrado** con nivel de significancia  \(\alpha \)=0.01
+
+-\underline{Número mínimo de personas recogidas en cada categoría de respuesta:} **6**
+
+**ACLARACIONES METODOLÓGICAS:**
+-- Aunque nuestro interés resida en el ítem N3, no podemos utilizarlo de forma aislada: necesitamos otros ítems que permitan estimar el nivel del rasgo latente (*matching variable*) de las personas. Por tanto, incorporaremos todos los ítems del factor Neuroticismo (N1-N5), y analizaremos los resultados en el ítem N3, pudiendo curiosear adicionalmente los datos en otros ítems.
+-- Sabemos que la diferencia muestral entre hombres y mujeres es grande, sin embargo, no es necesario realizar ningún ajuste para la ejecución del DIF.
+
+Preparamos los datos y ejecutamos el análisis:
+```{r message=FALSE, warning=FALSE}
+# Seleccionamos la variable sexo y el ítem (ítems) de interés
+sexo <- datos$gender
+neuroticismo <- datos[, c("N1", "N2", "N3", "N4", "N5")]
+
+# DIF
+library(lordif)
+dif <- lordif(neuroticismo,
+              sexo,
+              criterion = "Chisqr",
+              alpha = 0.01,
+              minCell = 6)
+dif
+```
+Los valores de `chi12`, `chi13` y `chi23` representan las 3 comparaciones entre modelos de regresión logística ordinal, mostrando los valores p de las pruebas de razón de verosimilitudes (*Likelihood Ratio Tests*, LRT).
+
+Podemos ver que el **ítem N3 reflejaría posible DIF Uniforme en función del sexo** (alfa < 0.01 en modelos 1-2 (Unif.) y 1-3 (Unif. y No-Unif.), pero > 0.01 en modelo 2-3 (No-Unif.)): "el grupo tiene un efecto sobre el ítem". Por tanto el sexo tendría un efecto sistemático en la probailidad de respuesta al ítem N3, una vez controlado el nivel de neuroticismo estimado a partir de los ítems utilizados como medida del constructo.
+
+Por otra parte, vemos por ejemplo que el **ítem N2 no reflejaría evidencia de DIF** (alfa > 0.01 en los 3 modelos). Por tanto el sexo no tendría un efecto sistemático en la probailidad de respuesta al ítem N2.
+
+Complementamos el análisis del ítem N3 con su representación gráfica mediante la **curva característica del ítem**:
+```{r message=FALSE, warning=FALSE, fig.show='hold', fig.pos='H', out.height='0.45\\textheight', out.width='1.3\\linewidth'}
+# Creamos una copia del objeto original
+dif_N3_plot <- dif
+
+# Seleccionamos solo el DIF de N3
+dif_N3_plot$flag <- dif$flag & dif$selection == 3
+
+# Representamos los gráficos
+plot(dif_N3_plot,
+     labels = c("Hombres", "Mujeres"))
+                # atendiendo a codificación original (Males = 1, Females =2)
+                # en este caso: Grupo de referencia: Hombres - Grupo focal: Mujeres
+```
+Podemos observar que las mujeres muestran ligeramente más probabilidad de adoptar una determinada respuesta en relación al ítem N3 ("Tengo cambios de humor frecuentemente") que los hombres a lo largo de todo el nivel de la variable latente, por lo que el significado del ítem N3 puede denotar cierto sesgo a la hora de responder.
+
+No obstante, insistir que la diferencia apreciada es mínima. En este sentido, puede que el primer procedimiento detecte una diferencia estadísticamente significativa, pero que su magnitud sea demasiado pequeña para considerarla relevante desde un punto de vista práctico. Por lo tanto, será **necesario asegurarnos de si existen diferencias reales entre los grupos ("impacto")**.
+
+En este sentido, vamos a comprobar el **tamaño del efecto (mediante R² de McFadden) para estudiar la magnitud del DIF**, centrándonos de nuevo en el ítem N3.
+```{r message=FALSE, warning=FALSE}
+dif_R2 <- lordif(neuroticismo,
+                 sexo,
+                 criterion = "R2",
+                 alpha = 0.01,
+                 minCell = 6)
+summary(dif_R2)
+```
+**Conclusiones DIF.** Aunque el procedimiento basado en Chi-cuadrado identifica indicios estadísticamente significativos de DIF uniforme en N3, el análisis basado en R² de McFadden no identifica un efecto de magnitud suficiente para considerar que dicho funcionamiento diferencial tenga relevancia práctica. Por tanto, no encontramos evidencia de un DIF sustancialmente importante en el ítem N3

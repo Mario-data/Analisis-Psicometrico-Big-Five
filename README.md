@@ -6,7 +6,7 @@ Laboratorio psicométrico al conjunto de datos bfi del paquete psych de R, compu
 
 El objetivo es explorar las relaciones entre variables, estudiar diferencias entre grupos y evaluar las propiedades psicométricas del instrumento a partir de sus cinco dimensiones: Amabilidad, Responsabilidad, Sociabilidad, Neuroticismo y Apertura.
 
-## Análisis realizados
+## 1. Análisis realizados
 
 -Exploración de datos (EDA)
 
@@ -20,7 +20,7 @@ El objetivo es explorar las relaciones entre variables, estudiar diferencias ent
 
 -Funcionamiento Diferencial del Ítem (DIF) a partir del sexo
 
-## Principales KPIs e Insights
+## 2. Principales KPIs e Insights
 
 | Análisis | Resultados destacados |
 |---|---|
@@ -36,7 +36,7 @@ El objetivo es explorar las relaciones entre variables, estudiar diferencias ent
 | DIF (Regresión Logística Ordinal) | 4/5 ítems identificados por χ²; 0/5 con DIF según R² de McFadden |
 | Magnitud del DIF en N3 | ΔR² de McFadden = 0,0016–0,0019 (<< 0,02) |
 
-### Insights principales:
+### Insights relevantes:
 
 -Los ítems relacionados con irritabilidad y enfado presentan una asociación positiva elevada (N2-N1).
 
@@ -46,12 +46,12 @@ El objetivo es explorar las relaciones entre variables, estudiar diferencias ent
 
 -El análisis DIF identifica indicios estadísticos de funcionamiento diferencial en determinados ítems, pero no evidencia de un efecto de magnitud relevante en el ítem N3 tras aplicar el criterio de R² de McFadden.
 
-## Archivos del proyecto
+## 3. Archivos del proyecto
 
 Pruebas_psicométricas_bfi.Rmd: código fuente y desarrollo del análisis.
 
 Pruebas_psicométricas_bfi.pdf: documento científico renderizado con procedimientos, resultados y conclusiones.
 
-## Fuente de datos
+## 4. Fuente de datos
 
 Conjunto de datos bfi, incluido en el paquete psych, procedente del proyecto Synthetic Aperture Personality Assessment (SAPA).
